@@ -183,9 +183,13 @@ window.__ModuleLoader__.load({
       const pi = job && job.planInfo
       const isLowAlign = !!(pi && pi.alignment && pi.alignment.confidence === 'low')
       const pureMusic = !!(pi && pi.alignment && pi.alignment.source === 'none')
-      const flowStep = (job && (job.status === 'done' || job.status === 'rendering') && !dirty) ? 4
-        : ((busy && job) || (pv.length && !dirty)) ? 3
-          : dirty ? 2 : 1
+      // Step 1 only counts as done once this song can actually start: built-in songs are ready;
+      // a custom song needs its accompaniment (or reference vocal) uploaded first.
+      const step1Ready = selectedSong !== 'custom' || !!audioFile
+      const flowStep = !step1Ready ? 1
+        : (job && (job.status === 'done' || job.status === 'rendering') && !dirty) ? 4
+          : ((busy && job) || (pv.length && !dirty)) ? 3
+            : dirty ? 2 : 1
       const statusText = (() => {
         if (job && job.status === 'rendering') return '正在导出'
         if (busy) return '生成中…'
