@@ -309,6 +309,7 @@ def make_plan(args):
         'title': title,
         'artist': artist,
         'theme': theme,
+        'badgeMode': (req.get('badgeMode') if req.get('badgeMode') in ('brand', 'simple', 'none') else 'simple'),
         'preset': None,
         'complexity': req.get('complexity') or 'L3',
         'subs': bool(req.get('subs', True)),
@@ -322,7 +323,7 @@ def make_plan(args):
         'createdAt': __import__('time').time(),
     }
     # 多场景导演：按曲长自动分幕，每张预览落在不同场景
-    show = build_show(duration, beats, preview_count)
+    show = build_show(duration, beats, preview_count, cues)
     plan['show'] = show
     times = pick_preview_times(show, preview_count, cues)
     plan['previewTimes'] = times

@@ -1,6 +1,6 @@
 {
   "name": "dsh-xiaowutai-stage",
-  "version": "0.5.1",
+  "version": "0.5.3",
   "description": "小舞台：为孩子的表演生成随歌词与节拍联动的动画背景视频（DeepSeek Harness 插件）",
   "type": "module",
   "main": "./index.js",

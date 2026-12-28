@@ -441,7 +441,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
       const meta = {
         id: job.id, title: job.title, artist: job.artist, mode: job.mode,
         audioId: job.audioId, audioName: job.audioName, vocalId: job.vocalId || null, vocalName: job.vocalName || null,
-        theme: job.theme, preset: job.preset, complexity: job.complexity, subs: job.subs,
+        theme: job.theme, preset: job.preset, complexity: job.complexity, subs: job.subs, badgeMode: job.badgeMode || 'simple',
         renderer: job.renderer || 'm1', song: job.song || 'custom',
         bgId: job.bgId || null, bgName: job.bgName || null, roleId: job.roleId || null, roleName: job.roleName || null,
         lyrics: job.lyrics, status: job.status, progress: job.progress, phase: job.phase, error: job.error || null,
@@ -477,7 +477,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
       id: job.id, title: job.title, artist: job.artist, mode: job.mode,
       renderer: job.renderer || 'm1', song: job.song || 'custom',
       status: job.status, progress: job.progress || 0, phase: job.phase || '', error: job.error || null,
-      complexity: job.complexity, subs: job.subs, theme: job.theme, preset: job.preset,
+      complexity: job.complexity, subs: job.subs, badgeMode: job.badgeMode || 'simple', theme: job.theme, preset: job.preset,
       themeName: (themeDef(job.theme) && themeDef(job.theme).name) || job.theme,
       bgId: job.bgId || null, bgName: job.bgName || null, roleId: job.roleId || null, roleName: job.roleName || null,
       createdAt: job.createdAt, finishedAt: job.finishedAt || null,
@@ -792,6 +792,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
     const title = tdef.fixedTitle ? tdef.defaultTitle : (clip(body.title, 40) || tdef.defaultTitle || '小舞台')
     const artist = clip(body.artist, 40) || tdef.defaultArtist || ''
     const subs = body.subs !== false
+    const badgeMode = ['brand', 'simple', 'none'].includes(body.badgeMode) ? body.badgeMode : 'simple'
     const allowedComplex = (tdef.complexities || []).map((c) => c.id)
     const complexity = allowedComplex.includes(body.complexity) ? body.complexity : tdef.defaultComplexity
     const theme = tdef.id
@@ -826,7 +827,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
     fs.mkdirSync(dir, { recursive: true })
     const job = {
       id, title, artist, mode, song, renderer, audioId, audioName, vocalId, vocalName,
-      theme, preset, complexity, subs, bgId: bg.id, bgName: bg.name, roleId: role.id, roleName: role.name,
+      theme, preset, complexity, subs, badgeMode, bgId: bg.id, bgName: bg.name, roleId: role.id, roleName: role.name,
       lyrics, status: 'preparing', progress: 0, phase: renderer === 'm1' ? '正在对齐歌词…' : '正在准备主题编排…',
       lyricsSource, previewCount: 0, error: null, outName: null, createdAt: Date.now(), finishedAt: null, planInfo: null, preview: [],
       dir, planPath: path.join(dir, 'plan.json'),
@@ -840,7 +841,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
         const reqPath = path.join(dir, 'request.json')
         const previewReq = [6, 9, 12].includes(Number(body.previewCount)) ? Number(body.previewCount) : 0
         fs.writeFileSync(reqPath, JSON.stringify({
-          title, artist, theme, preset, complexity, subs, lyrics,
+          title, artist, theme, preset, complexity, subs, badgeMode, lyrics,
           previewCount: previewReq, audio: audioPath, vocal: vocalPath,
           label: `${title} · ${subs ? '带字幕' : '无字幕'}`,
         }, null, 2), 'utf8')
@@ -925,7 +926,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
     if (job.renderer === 'star') {
       const script = 'render_star.py'
       const times = ptimes.map((p) => Number(p.t).toFixed(2)).join(',')
-      const env = { ...childEnv(), XIAOWUTAI_SUBS: job.subs ? '1' : '0', XIAOWUTAI_ARTIST: job.artist || '' }
+      const env = { ...childEnv(), XIAOWUTAI_SUBS: job.subs ? '1' : '0', XIAOWUTAI_ARTIST: job.artist || '', XIAOWUTAI_BADGE: job.badgeMode || 'simple' }
       const r = await runCapture(e.python, [path.join(m2Dir, script), 'preview', '--times', times, '--outdir', outDir], {
         cwd: m2Dir, env, timeout: 240000,
       })
@@ -984,7 +985,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
       totalSegs = n >= 8 ? 24 : 12
       args = [path.join(m2Dir, script), 'video', '--workers', String(n), '--segments', String(totalSegs), '--out', outPath]
       cwd = m2Dir
-      env = { ...childEnv(), XIAOWUTAI_SUBS: job.subs ? '1' : '0', XIAOWUTAI_ARTIST: job.artist || '' }
+      env = { ...childEnv(), XIAOWUTAI_SUBS: job.subs ? '1' : '0', XIAOWUTAI_ARTIST: job.artist || '', XIAOWUTAI_BADGE: job.badgeMode || 'simple' }
     } else {
       args = [path.join(engineDir, 'render_m1.py'), 'video', '--plan', job.planPath, '--out', outPath,
         '--subs', job.subs ? 'on' : 'off', '--workers', String(n), '--parallel', String(Math.min(n, 8))]
@@ -1119,7 +1120,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
       if (pathname === '/api/state' && method === 'GET') {
         const e = enginesInfo()
         return sendJson(res, 200, {
-    ok: true, version: '0.5.1',
+    ok: true, version: '0.5.3',
           engine: { ok: !e.error, error: e.error || null, python: e.python ? 'ready' : 'missing', ffmpeg: e.ffmpeg ? 'ready' : 'missing' },
           previewOptions: PREVIEW_COUNTS,
           web: { available: !!(web && typeof web.search === 'function') },

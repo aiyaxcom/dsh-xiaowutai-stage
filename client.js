@@ -127,6 +127,7 @@ window.__ModuleLoader__.load({
       const [artist, setArtist] = useState('小歌手')
       const [complexity, setComplexity] = useState('L3')
       const [subs, setSubs] = useState(true)
+      const [badgeMode, setBadgeMode] = useState('simple')
       const [previewCount, setPreviewCount] = useState('auto')
       const [lyrics, setLyrics] = useState('')
       const [audioFile, setAudioFile] = useState(null)
@@ -262,13 +263,14 @@ window.__ModuleLoader__.load({
       function changeArtist(v) { setArtist(v); setDirty(true); setError('') }
       function changeComplexity(id) { setComplexity(id); setDirty(true); setError('') }
       function changeSubs(v) { if (v === subs) return; setSubs(v); setDirty(true); setError('') }
+      function changeBadgeMode(v) { if (v === badgeMode) return; setBadgeMode(v); setDirty(true); setError('') }
       function changePreviewCount(v) { if (String(v) === String(previewCount)) return; setPreviewCount(String(v)); setDirty(true); setError('') }
 
       function buildPayload() {
         const t = curTheme
         const payload = {
           mode: isCustomSong ? 'custom' : 'preset', title: finalTitle, artist: artist.trim(),
-          themeId: t ? t.id : 'starry_night', complexity: effComplexity, subs: !!subs,
+          themeId: t ? t.id : 'starry_night', complexity: effComplexity, subs: !!subs, badgeMode,
           previewCount: previewCount === 'auto' ? 0 : Number(previewCount),
         }
         if (t && t.renderer === 'm1') {
@@ -502,7 +504,21 @@ window.__ModuleLoader__.load({
                     h('input', { type: 'text', value: fixedTitle ? curTheme.defaultTitle : title, maxLength: 40, disabled: fixedTitle || busy, placeholder: '如：小星星', 'aria-label': '标题', autoComplete: 'off', onChange: (e) => changeTitle(e.target.value) })),
                   h('label', { className: 'xwt-field' }, h('span', null, '演唱 / 班级 ', h('em', null, '可选')),
                     h('input', { type: 'text', value: artist, maxLength: 40, disabled: busy, placeholder: '如：二年级 8 班', 'aria-label': '演唱或班级', autoComplete: 'off', onChange: (e) => changeArtist(e.target.value) }))),
-                h('div', { className: 'xwt-plate' }, h('Icon', { name: 'film', size: 13 }), h('span', null, '画面铭牌预览：小舞台 · 《' + finalTitle + '》 · ' + finalArtist)),
+                h('div', { className: 'xwt-opt-label' }, h('span', null, '画面左上角铭牌'), h('em', null, '可选择不显示小舞台')),
+                h('div', { className: 'xwt-opts cols-3', role: 'radiogroup', 'aria-label': '画面左上角铭牌' },
+                  [
+                    { id: 'simple', name: '仅标题和署名', desc: '默认 · 不显示小舞台标识' },
+                    { id: 'brand', name: '带小舞台标识', desc: '小舞台 · 标题 · 署名' },
+                    { id: 'none', name: '不显示铭牌', desc: '画面更干净' },
+                  ].map((o) => h('button', {
+                    key: o.id, type: 'button', role: 'radio', 'aria-checked': badgeMode === o.id,
+                    className: 'xwt-opt' + (badgeMode === o.id ? ' is-on' : ''), disabled: busy, onClick: () => changeBadgeMode(o.id),
+                  },
+                    h('span', { className: 'xwt-opt-dot' }, badgeMode === o.id ? h(Icon, { name: 'check', size: 11 }) : null),
+                    h('span', { className: 'xwt-opt-txt' }, h('b', null, o.name), h('small', null, o.desc))))),
+                h('div', { className: 'xwt-plate' }, h(Icon, { name: 'film', size: 13 }), h('span', null, badgeMode === 'none'
+                  ? '画面铭牌预览：不显示铭牌'
+                  : '画面铭牌预览：' + (badgeMode === 'brand' ? '小舞台 · ' : '') + '《' + finalTitle + '》 · ' + finalArtist)),
                 h('label', { className: 'xwt-field xwt-lyrics' }, h('span', null, '歌词 ', h('em', null, isCustomSong ? '可选 · 无字幕可直接留空' : '可选')),
                   h('textarea', { rows: 4, value: lyrics, disabled: busy, maxLength: 12000, placeholder: (isCustomSong ? '歌词可不填：无字幕时直接生成纯音乐画面；带字幕时留空会按标题和歌手自动查找歌词。\n每行一句，或粘贴带时间戳的 LRC（如 [00:12.50] 小星星）精确卡点。' : '每行一句歌词。粘贴带时间戳的 LRC 可以精确卡点。'), 'aria-label': '歌词', onChange: (e) => { setLyrics(e.target.value); setDirty(true); setError('') } })),
                 h('p', { className: 'xwt-hint' }, isCustomSong ? '歌词可选：留空且无字幕时按纯音乐模式生成（节拍驱动画面）；留空且带字幕时自动按歌名联网查找，查找失败会提示你粘贴歌词。' : '没有 LRC 时，会自动按能量与字数估算字幕时间，并在预览中给出低置信提示；也可粘贴 LRC 精确卡点。'),

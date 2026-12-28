@@ -229,8 +229,12 @@ def map_point(x, y, cam, p):
 
 
 def _build_badge():
+    mode = os.environ.get('XIAOWUTAI_BADGE', 'simple').strip()
+    if mode == 'none':
+        return None
     artist = os.environ.get('XIAOWUTAI_ARTIST', '').strip()
-    text = '小舞台 M2 · 星夜童话' + ((' · ' + artist[:12]) if artist else '')
+    head = '小舞台 M2 · 星夜童话' if mode == 'brand' else '《小星星 · 星夜童话》'
+    text = head + ((' · ' + artist[:12]) if artist else '')
     font = ImageFont.truetype(FONT_BOLD, 24)
     tmp = Image.new('RGBA', (10, 10), (0, 0, 0, 0))
     td = ImageDraw.Draw(tmp)
@@ -813,7 +817,8 @@ def render_frame(t):
     draw_title(frame, t)
     if os.environ.get('XIAOWUTAI_SUBS', '1') != '0':
         draw_subtitle(frame, t)
-    place_center(frame, G['badge'], 24 + G['badge'].width / 2.0, 24 + G['badge'].height / 2.0, 1.0)
+    if G.get('badge') is not None:
+        place_center(frame, G['badge'], 24 + G['badge'].width / 2.0, 24 + G['badge'].height / 2.0, 1.0)
 
     rgb = frame.convert('RGB')
     return apply_fade(rgb, t)

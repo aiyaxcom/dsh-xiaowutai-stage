@@ -336,10 +336,16 @@ class Stage:
                 extra = np.stack([sun * (k * 7.0), sun * (k * 4.5), sun * (k * 1.2)], axis=-1)
                 arr = np.clip(base_warm + extra, 0, 60).astype(np.uint8)
                 self.warm_layers.append(Image.fromarray(arr, 'RGB'))
-        # 字幕用词
-        self.badge_text = '小舞台 · 《%s》' % self._trim(self.title, 18)
-        if self.artist:
-            self.badge_text += ' · ' + self._trim(self.artist, 12)
+        # 画面铭牌：brand=带小舞台标识；simple=只显示《标题》与署名；none=完全不显示
+        self.badge_mode = self.plan.get('badgeMode') or 'simple'
+        if self.badge_mode == 'none':
+            self.badge_text = ''
+        else:
+            self.badge_text = '《%s》' % self._trim(self.title, 18)
+            if self.badge_mode == 'brand':
+                self.badge_text = '小舞台 · ' + self.badge_text
+            if self.artist:
+                self.badge_text += ' · ' + self._trim(self.artist, 12)
 
     @staticmethod
     def _trim(s, n):
@@ -739,14 +745,15 @@ class Stage:
     def _draw_ui(self, img, t, c):
         ov = Image.new('RGBA', (W2, H2), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov)
-        # 品牌小胶囊
-        bf = get_font(FONT_BOLD, 18)
-        bw = d.textlength(self.badge_text, font=bf)
-        bx0, by0, bh = 22, 20, 32
-        bx1 = bx0 + bw + 46
-        d.rounded_rectangle([bx0, by0, bx1, by0 + bh], radius=16, fill=(18, 38, 68, 112))
-        d.ellipse([bx0 + 15, by0 + 12, bx0 + 23, by0 + 20], fill=(255, 224, 140, 250))
-        d.text((bx0 + 31, by0 + 15), self.badge_text, font=bf, fill=(255, 255, 255, 242), anchor='lm')
+        # 画面铭牌（badgeMode=none 时不绘制）
+        if self.badge_mode != 'none' and self.badge_text:
+            bf = get_font(FONT_BOLD, 18)
+            bw = d.textlength(self.badge_text, font=bf)
+            bx0, by0, bh = 22, 20, 32
+            bx1 = bx0 + bw + 46
+            d.rounded_rectangle([bx0, by0, bx1, by0 + bh], radius=16, fill=(18, 38, 68, 112))
+            d.ellipse([bx0 + 15, by0 + 12, bx0 + 23, by0 + 20], fill=(255, 224, 140, 250))
+            d.text((bx0 + 31, by0 + 15), self.badge_text, font=bf, fill=(255, 255, 255, 242), anchor='lm')
         # 歌词字幕
         if self.subs and c is not None:
             text = c['text']
@@ -786,7 +793,6 @@ class Stage:
             c = self.cue_at(t)
             img = self.cinema.render(t)
             self._draw_ui(img, t, c)
-            self.cinema.draw_banner(img, t)
             rgb = img.convert('RGB')
             fade = min(smooth(t / 0.45), smooth((self.duration - t) / 0.55))
             if fade < 0.999:
