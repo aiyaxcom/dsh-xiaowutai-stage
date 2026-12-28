@@ -1,0 +1,73 @@
+{
+  "name": "dsh-xiaowutai-stage",
+  "version": "0.5.0",
+  "description": "小舞台：为孩子的表演生成随歌词与节拍联动的动画背景视频（DeepSeek Harness 插件）",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "server.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale/*.json",
+    "README.md",
+    "DETAIL.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "CHANGELOG.md",
+    "screenshots.json",
+    "assets/*.png",
+    "assets/screenshots/*.jpg",
+    "engine/*.py",
+    "engine/m2/**",
+    "!engine/**/__pycache__/**",
+    "!engine/**/*.pyc",
+    "!engine/m2/out/小星星/**",
+    "!engine/m2/out/preview*/**",
+    "!engine/m2/out/qc*/**",
+    "engine/assets/*.png",
+    "engine/assets/*.jpg",
+    "engine/assets/themes/*.jpg",
+    "engine/cache/*.pkl"
+  ],
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "children",
+    "performance-background",
+    "lyric-video",
+    "stage-background"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aiyaxcom/dsh-xiaowutai-stage.git"
+  },
+  "homepage": "https://github.com/aiyaxcom/dsh-xiaowutai-stage#readme",
+  "bugs": {
+    "url": "https://github.com/aiyaxcom/dsh-xiaowutai-stage/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  }
+}

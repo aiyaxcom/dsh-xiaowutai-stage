@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+node_modules/
+testdata/
+deliverables/
+*.log
+.env
+.edge-*/
+engine/m2/out/cuckoo_l4/
+engine/m2/out/小星星/
+engine/m2/out/preview*/
+engine/m2/out/qc*/

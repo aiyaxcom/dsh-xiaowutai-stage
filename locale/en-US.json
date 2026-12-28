@@ -1,0 +1,10 @@
+{
+  "meta": {
+    "title": "Little Stage",
+    "description": "Turn a song or accompaniment into a lyric-synced or rhythm-driven background video for children's performances.",
+    "detail": "Four-step workbench: choose the original Little Star night-sky theme or My Song (custom accompaniment, lyrics optional, uploaded or AI-suggested background/character), preview 6/9/12 moments, then export a 1080p background video with audio."
+  },
+  "panel": {
+    "title": "Little Stage"
+  }
+}
