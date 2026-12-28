@@ -183,7 +183,9 @@ window.__ModuleLoader__.load({
       const pi = job && job.planInfo
       const isLowAlign = !!(pi && pi.alignment && pi.alignment.confidence === 'low')
       const pureMusic = !!(pi && pi.alignment && pi.alignment.source === 'none')
-      const flowStep = job && job.status === 'done' && !dirty ? 4 : (pv.length && !dirty ? 3 : 2)
+      const flowStep = (job && (job.status === 'done' || job.status === 'rendering') && !dirty) ? 4
+        : ((busy && job) || (pv.length && !dirty)) ? 3
+          : dirty ? 2 : 1
       const statusText = (() => {
         if (job && job.status === 'rendering') return '正在导出'
         if (busy) return '生成中…'
@@ -397,7 +399,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'xwt-brand' },
               h('div', { className: 'xwt-logo' }, h(StageMark, { size: 42 })),
               h('div', null,
-                h('div', { className: 'xwt-title-row' }, h('h1', null, '小舞台'), h('span', { className: 'xwt-ver' }, 'M2')),
+                h('div', { className: 'xwt-title-row' }, h('h1', null, '小舞台')),
                 h('p', { className: 'xwt-tagline' }, '把一首歌，变成孩子身后的会动的舞台'))),
             h('div', { className: 'xwt-engine' + (engineOk ? ' is-ok' : ' is-bad') },
               h('i', null), engineOk ? '引擎就绪 · 1080p' : '引擎未就绪')),
@@ -559,7 +561,7 @@ window.__ModuleLoader__.load({
                   blockReason ? h('span', { className: 'xwt-block-reason' }, blockReason)
                     : (curTheme ? curTheme.name + ' · ' + compLabel + ' · ' + (subs ? '带字幕' : '无字幕') : '成片 1080p / 30fps')),
                 busy && job && job.status !== 'rendering' ? h('div', { className: 'xwt-inline-wait', role: 'status', 'aria-live': 'polite' }, h('span', { className: 'xwt-spin' }), h('span', null, phase || '正在生成预览…')) : null,
-                h('p', { className: 'xwt-foot' }, '小舞台 M2 · 歌词对齐、画面绘制与视频合成均在本机完成，不上传云端'))),
+                h('p', { className: 'xwt-foot' }, '小舞台 · 歌词对齐、画面绘制与视频合成均在本机完成，不上传云端'))),
             /* ================= 右：预览与导出 ================= */
             h('div', { className: 'xwt-stage' },
               h('div', { className: 'xwt-stage-head' },
@@ -615,7 +617,7 @@ window.__ModuleLoader__.load({
                     h('div', { className: 'xwt-hmain' }, h('b', null, it.title || '未命名作品'), h('small', null, (it.themeName || it.theme || '小舞台') + ' · ' + (STATUS_TEXT[it.status] || it.status || '') + (it.createdAt ? ' · ' + fmtDate(it.createdAt) : ''))),
                     (it.status === 'done' && it.output) ? h('a', { className: 'xwt-hdl', href: it.output.downloadUrl, download: it.output.name }, h(Icon, { name: 'download', size: 12 }), '下载') : h('span', { className: 'xwt-hmeta' }, it.complexity || ''))))
                 : h('div', { className: 'xwt-history-empty' }, '导出的成片会留在这里，刷新页面后仍可回来下载。')))),
-          h('p', { className: 'xwt-foot xwt-foot-bottom' }, '小舞台 M2 · 角色与画面主题随歌曲变化 · 所有处理均在本机完成，不上传云端')))
+                h('p', { className: 'xwt-foot xwt-foot-bottom' }, '小舞台 · 角色与画面主题随歌曲变化 · 所有处理均在本机完成，不上传云端')))
     }
 
     function BlockPlaceholderText(isCustomSong, showCustomAssets, previewLabel) {
