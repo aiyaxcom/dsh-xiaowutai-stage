@@ -902,7 +902,8 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
         cues: cues.slice(0, 8).map((c) => ({ start: c.start, end: c.end, text: c.text, action: c.action })),
         previewTimes: (plan.previewTimes || []).map((p) => {
           const c = cues[p.index] || {}
-          return { t: p.t, index: p.index, text: p.text || c.text || '', action: p.action || c.action || '' }
+          return { t: p.t, index: p.index, text: p.text || c.text || '', action: p.action || c.action || '',
+            scene: p.scene || 0, sceneTitle: p.sceneTitle || '', sceneKind: p.sceneKind || '' }
         }),
       }
       job.status = 'prepared'; job.progress = 0; job.phase = '等待预览'; job.error = null
@@ -957,6 +958,9 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
     job.preview = (result.files || []).map((f, i) => ({
       file: f.file, t: f.t, text: f.text || '',
       action: f.action || (ptimes[i] && ptimes[i].action) || '',
+      scene: f.scene || (ptimes[i] && ptimes[i].scene) || 0,
+      sceneTitle: f.sceneTitle || (ptimes[i] && ptimes[i].sceneTitle) || '',
+      sceneKind: f.sceneKind || (ptimes[i] && ptimes[i].sceneKind) || '',
     }))
     job.phase = '预览已生成'
     saveMeta(job)
@@ -1115,7 +1119,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
       if (pathname === '/api/state' && method === 'GET') {
         const e = enginesInfo()
         return sendJson(res, 200, {
-      ok: true, version: '0.5.0',
+    ok: true, version: '0.5.1',
           engine: { ok: !e.error, error: e.error || null, python: e.python ? 'ready' : 'missing', ffmpeg: e.ffmpeg ? 'ready' : 'missing' },
           previewOptions: PREVIEW_COUNTS,
           web: { available: !!(web && typeof web.search === 'function') },

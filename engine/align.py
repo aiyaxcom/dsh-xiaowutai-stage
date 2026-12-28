@@ -12,6 +12,14 @@ import wave
 
 import numpy as np
 
+try:
+    from stage_director import build_show, pick_preview_times
+except Exception:
+    HERE_DIR = os.path.dirname(os.path.abspath(__file__))
+    if HERE_DIR not in sys.path:
+        sys.path.insert(0, HERE_DIR)
+    from stage_director import build_show, pick_preview_times
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ACTIONS = ['call', 'smile', 'soothe', 'fly', 'brave', 'hug']
 SOOTHE_KW = ['哭', '泪', '悲伤', '难过', '孤单', '忘掉', '烦恼', '安静', '夜晚', '星星', '月光', '睡']
@@ -313,57 +321,11 @@ def make_plan(args):
         'alignment': alignment,
         'createdAt': __import__('time').time(),
     }
-    # preview times: keep the characteristic lyric moments first, then spread to preview_count
-    times = []
-    used = set()
-    def add_cue(idx):
-        if idx in used or idx < 0 or idx >= len(cues):
-            return
-        c = cues[idx]
-        t = c['start'] + min(1.0, (c['end'] - c['start']) * 0.55)
-        t = max(0.4, min(duration - 0.5, t))
-        if not any(abs(t - u['t']) < 0.4 for u in times):
-            times.append({'t': round(t, 2), 'index': idx})
-            used.add(idx)
-    for act in ['call', 'smile', 'soothe', 'fly', 'brave', 'hug']:
-        cand = [i for i, c in enumerate(cues) if c['action'] == act]
-        if cand:
-            add_cue(cand[0])
-    # fill extra previews by choosing the cue moment farthest from those already chosen
-    if cues and len(cues) >= preview_count:
-      while len(times) < preview_count:
-        existing = sorted(u['t'] for u in times)
-        best = None
-        for idx, c in enumerate(cues):
-            if idx in used:
-                continue
-            t = c['start'] + min(1.0, (c['end'] - c['start']) * 0.55)
-            t = max(0.4, min(duration - 0.5, t))
-            if any(abs(t - u['t']) < 0.35 for u in times):
-                continue
-            gap = min((abs(t - x) for x in existing), default=1e9)
-            if best is None or gap > best[0]:
-                best = (gap, idx)
-        if best is None:
-            break
-        add_cue(best[1])
-    # pure music / short cue lists: spread moments evenly across the whole clip
-    if not cues or len(cues) < preview_count:
-        times = []
-        used = set()
-        for i in range(preview_count):
-            frac = 0.07 + 0.86 * i / max(1, preview_count - 1)
-            t = max(0.3, min(duration - 0.3, duration * frac))
-            idx = next((j for j, c in enumerate(cues) if c['start'] <= t < c['end']), -1)
-            times.append({'t': round(t, 2), 'index': idx})
-    # final safety for very short clips: nudge remaining picks apart
-    while len(times) < preview_count:
-        i = len(times)
-        t = max(0.25, min(duration - 0.25, duration * (0.1 + 0.8 * i / max(1, preview_count - 1))))
-        idx = next((j for j, c in enumerate(cues) if c['start'] <= t < c['end']), -1)
-        times.append({'t': round(t + 0.01 * i, 2), 'index': idx})
-    times.sort(key=lambda u: u['t'])
-    plan['previewTimes'] = times[:preview_count]
+    # 多场景导演：按曲长自动分幕，每张预览落在不同场景
+    show = build_show(duration, beats, preview_count)
+    plan['show'] = show
+    times = pick_preview_times(show, preview_count, cues)
+    plan['previewTimes'] = times
     plan['previewCount'] = preview_count
     os.makedirs(args.job_dir, exist_ok=True)
     with open(args.out, 'w', encoding='utf-8') as f:

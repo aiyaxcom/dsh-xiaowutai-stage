@@ -563,7 +563,7 @@ window.__ModuleLoader__.load({
                   const act = ACTIONS[actKey] || { label: actKey || '画面', tone: 'sing' }
                   return h('figure', { key: p.file || i, className: 'xwt-pv-card' },
                     h('div', { className: 'xwt-pv-pic' }, h('img', { src: API + '/jobs/' + job.id + '/preview/' + p.file + '?v=' + i + '-' + (job.id || ''), alt: p.text || '预览画面', loading: 'lazy' }), h('span', { className: 'xwt-pv-time' }, fmtT(p.t))),
-                    h('figcaption', { className: 'xwt-pv-foot' }, h('span', { className: 'xwt-act tone-' + act.tone }, act.label), h('span', { className: 'xwt-pv-text' }, p.text || (pureMusic ? '纯音乐 · 节拍驱动画面' : ''))))
+                h('figcaption', { className: 'xwt-pv-foot' }, h('span', { className: 'xwt-act tone-' + act.tone }, act.label), h('span', { className: 'xwt-pv-text' }, p.text || (pureMusic ? (p.sceneTitle ? ('场景 ' + String(p.scene || 0).padStart(2, '0') + ' · ' + p.sceneTitle) : '纯音乐 · 节拍驱动画面') : ''))))
                 })) : null,
               /* ---------- 导出区 ---------- */
               (job && job.status === 'rendering') ? h('div', { className: 'xwt-export is-rendering' },

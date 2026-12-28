@@ -232,6 +232,7 @@ class Stage:
         raw_beats = sorted(float(b) for b in (plan.get('beats') or []) if 0 <= float(b) <= self.duration + 0.05)
         if not raw_beats:
             raw_beats = [round(x, 2) for x in np.arange(0.2, max(0.3, self.duration - 0.1), 0.62)]
+        self.raw_beats = np.array(raw_beats, dtype=np.float32)
         if self.full_story:
             self.beats_eff = np.array([b for b in raw_beats if b <= LEGACY], dtype=np.float32)
         else:
@@ -239,6 +240,14 @@ class Stage:
         self.frames_start = []
         self._load_assets()
         self._init_sprites()
+        self.cinema = None
+        if (plan.get('theme') or '') == 'custom_stage':
+            try:
+                from stage_cinema import CinemaDirector
+                self.cinema = CinemaDirector(self, plan)
+            except Exception as e:
+                print('cinema init failed: %s' % e, file=sys.stderr)
+                self.cinema = None
 
     # ------------------------------------------------------------------ 加载
     def _load_assets(self):
@@ -412,6 +421,17 @@ class Stage:
         if i < 0:
             return 0.0
         dt = te - float(self.beats_eff[i])
+        if 0 <= dt < 0.8:
+            return math.exp(-dt / 0.16)
+        return 0.0
+
+    def pulse_raw(self, t):
+        if len(self.raw_beats) == 0:
+            return 0.0
+        i = int(np.searchsorted(self.raw_beats, t, side='right')) - 1
+        if i < 0:
+            return 0.0
+        dt = t - float(self.raw_beats[i])
         if 0 <= dt < 0.8:
             return math.exp(-dt / 0.16)
         return 0.0
@@ -762,6 +782,16 @@ class Stage:
 
     # ------------------------------------------------------------------ 合成
     def render(self, t):
+        if self.cinema is not None:
+            c = self.cue_at(t)
+            img = self.cinema.render(t)
+            self._draw_ui(img, t, c)
+            self.cinema.draw_banner(img, t)
+            rgb = img.convert('RGB')
+            fade = min(smooth(t / 0.45), smooth((self.duration - t) / 0.55))
+            if fade < 0.999:
+                rgb = Image.blend(self.dark, rgb, clamp(fade))
+            return rgb
         cfg = self.cfg
         te = self.eff(t)
         c = self.cue_at(t)
@@ -818,7 +848,13 @@ def cmd_preview(args):
         path = os.path.join(args.outdir, name)
         im.save(path, quality=90, subsampling=0)
         cue = stage.cue_at(t) or {}
-        files.append({'file': name, 't': round(t, 2), 'text': cue.get('text', ''), 'action': cue.get('action', '')})
+        row = {'file': name, 't': round(t, 2), 'text': cue.get('text', ''), 'action': cue.get('action', '')}
+        if stage.cinema is not None:
+            act = stage.cinema.act_at(t)
+            row['scene'] = int(act.get('no', 0))
+            row['sceneTitle'] = act.get('title', '')
+            row['sceneKind'] = act.get('kind', '')
+        files.append(row)
     print(json.dumps({'ok': True, 'files': files}, ensure_ascii=False))
 
 
