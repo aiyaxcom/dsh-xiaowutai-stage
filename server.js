@@ -1120,7 +1120,7 @@ export function createXiaowutaiServer({ pluginDir, config = {}, web = null, llm 
       if (pathname === '/api/state' && method === 'GET') {
         const e = enginesInfo()
         return sendJson(res, 200, {
-    ok: true, version: '0.5.5',
+    ok: true, version: '0.5.6',
           engine: { ok: !e.error, error: e.error || null, python: e.python ? 'ready' : 'missing', ffmpeg: e.ffmpeg ? 'ready' : 'missing' },
           previewOptions: PREVIEW_COUNTS,
           web: { available: !!(web && typeof web.search === 'function') },
